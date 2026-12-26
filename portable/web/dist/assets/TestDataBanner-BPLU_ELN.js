@@ -1,0 +1,1 @@
+import{d as e,s as a,T as t,o as s,c as o,e as n}from"./index-MVsk_UN3.js";import{_ as r}from"./_plugin-vue_export-helper-DlAUqK2U.js";const c={key:0,class:"test-data-banner",role:"status"},_=e({__name:"TestDataBanner",setup(m){return(p,d)=>a(t)?(s(),o("div",c," 测试数据模式已开启：页面仍读取真实后端（demo profile），不会伪造响应。 ")):n("",!0)}}),l=r(_,[["__scopeId","data-v-aa82c321"]]);export{l as T};

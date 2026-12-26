@@ -1,0 +1,47 @@
+package com.oceanmooc.backend.common;
+
+import org.springframework.http.HttpStatus;
+
+public enum ErrorCode {
+   OK("OK", HttpStatus.OK),
+   BAD_REQUEST("BAD_REQUEST", HttpStatus.BAD_REQUEST),
+   VALIDATION_ERROR("VALIDATION_ERROR", HttpStatus.BAD_REQUEST),
+   METHOD_NOT_ALLOWED("METHOD_NOT_ALLOWED", HttpStatus.METHOD_NOT_ALLOWED),
+   NOT_ACCEPTABLE("NOT_ACCEPTABLE", HttpStatus.NOT_ACCEPTABLE),
+   UNSUPPORTED_MEDIA_TYPE("UNSUPPORTED_MEDIA_TYPE", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+   UNAUTHORIZED("AUTH_UNAUTHORIZED", HttpStatus.UNAUTHORIZED),
+   FORBIDDEN("AUTH_FORBIDDEN", HttpStatus.FORBIDDEN),
+   BAD_CREDENTIALS("AUTH_BAD_CREDENTIALS", HttpStatus.UNAUTHORIZED),
+   USERNAME_TAKEN("AUTH_USERNAME_TAKEN", HttpStatus.CONFLICT),
+   EMAIL_TAKEN("AUTH_EMAIL_TAKEN", HttpStatus.CONFLICT),
+   CATEGORY_IN_USE("CATEGORY_IN_USE", HttpStatus.CONFLICT),
+   CATEGORY_NAME_TAKEN("CATEGORY_NAME_TAKEN", HttpStatus.CONFLICT),
+   ORDER_CONFLICT("ORDER_CONFLICT", HttpStatus.CONFLICT),
+   VERSION_CONFLICT("VERSION_CONFLICT", HttpStatus.CONFLICT),
+   COURSE_STATE_CONFLICT("COURSE_STATE_CONFLICT", HttpStatus.CONFLICT),
+   ENROLLMENT_REQUIRED("ENROLLMENT_REQUIRED", HttpStatus.FORBIDDEN),
+   ENROLLMENT_CONFLICT("ENROLLMENT_CONFLICT", HttpStatus.CONFLICT),
+   REQUEST_CONFLICT("REQUEST_CONFLICT", HttpStatus.CONFLICT),
+   SEQUENCE_CONFLICT("SEQUENCE_CONFLICT", HttpStatus.CONFLICT),
+   SESSION_INVALID("SESSION_INVALID", HttpStatus.CONFLICT),
+   QUIZ_STATE_CONFLICT("QUIZ_STATE_CONFLICT", HttpStatus.CONFLICT),
+   USER_STATE_CONFLICT("USER_STATE_CONFLICT", HttpStatus.CONFLICT),
+   NOT_FOUND("NOT_FOUND", HttpStatus.NOT_FOUND),
+   INTERNAL_ERROR("INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR);
+
+   private final String code;
+   private final HttpStatus status;
+
+   private ErrorCode(String code, HttpStatus status) {
+      this.code = code;
+      this.status = status;
+   }
+
+   public String getCode() {
+      return this.code;
+   }
+
+   public HttpStatus getStatus() {
+      return this.status;
+   }
+}

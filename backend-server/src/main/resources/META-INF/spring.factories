@@ -1,0 +1,3 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.oceanmooc.backend.config.ProfileIsolationEnvironmentPostProcessor,\
+com.oceanmooc.backend.config.H2DatabaseFileEnvironmentPostProcessor

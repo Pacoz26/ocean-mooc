@@ -1,0 +1,5 @@
+{
+ "name":"haida-student","version":"1.0.0","main":"main.cjs","private":true,
+ "scripts":{"start":"electron ."},
+ "devDependencies":{"electron":"^41.0.0"}
+}

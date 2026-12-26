@@ -1,0 +1,26 @@
+{
+  "bundle": "OceanMOOC classroom integration",
+  "platform": "win32",
+  "arch": "x64",
+  "node": {
+    "bundled": "v24.18.0"
+  },
+  "java": {
+    "version": "java version \"21.0.12.1\" 2026-08-18 LTS"
+  },
+  "backend": {
+    "jar": "ocean-mooc-backend-0.0.1-SNAPSHOT.jar",
+    "version": "0.0.1-SNAPSHOT",
+    "profile": "portable"
+  },
+  "web": {
+    "version": "0.1.0",
+    "apiBase": "same-origin /api"
+  },
+  "desktop": {
+    "version": "0.1.0",
+    "electron": "45.8.2"
+  },
+  "includedSampleMedia": true,
+  "originalBuildTime": "2026-12-26T01:52:46.114Z"
+}

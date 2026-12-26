@@ -1,0 +1,11 @@
+.book-modal{color:#12374e;background:white;width:min(640px,88vw);border:none;border-radius:20px;padding:26px;box-shadow:0 20px 80px #07213933}
+.book-modal::backdrop{background:#0b243a85}
+.book-modal h2{margin:0 0 1em}.book-modal p{font-size:14px;color:#536f85}
+.book-modal input[type=search]{width:100%;padding:12px;border:1px solid #cddae1;border-radius:9px}
+.book-modal button.book-close{float:right;background:#e7f3f4;color:#075d60;border:0}
+.book-list{max-height:48vh;overflow:auto}
+.book-modal button.book-result{display:block;width:100%;border:0;border-bottom:1px solid #dfe9ee;color:#17394d;background:white;padding:16px 9px;text-align:left;white-space:normal;height:auto;line-height:1.6;overflow-wrap:anywhere}
+.book-modal button.book-result:hover{background:#f0faf9}
+.book-result strong{display:block;color:#087c79;font-size:14px;margin-bottom:6px}
+.book-result span{white-space:pre-wrap;font-weight:400}
+button[data-testid="nav-notes"]{background:none;border:none;width:100%;text-align:left;cursor:pointer;font:inherit}

@@ -1,0 +1,6 @@
+login #/home
+notebook true
+learn [ 60, true ]
+note draft true
+teacher /teacher
+19639 exit null

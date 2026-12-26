@@ -1,0 +1,29 @@
+{
+  "name": "ocean-mooc-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ocean MOOC Windows desktop client (student)",
+  "type": "module",
+  "main": "main/main.js",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "start": "electron .",
+    "test": "vitest run",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "electron": "45.8.2",
+    "jsdom": "^27.4.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.4"
+  }
+}

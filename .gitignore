@@ -1,0 +1,8 @@
+**/node_modules/
+/backend-server/target/
+/frontend-desktop/dist/
+/frontend-desktop/release/
+/frontend-web/dist/
+/out/
+*.mv.db
+*.trace.db

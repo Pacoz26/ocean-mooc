@@ -1,0 +1,9 @@
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/course/ReviewStatus
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/course/ResourceStatus
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/course/CourseStatus
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/user/Role
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/student/LearningSessionStatus
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;ILjava/lang/String;Lorg/springframework/http/HttpStatus;)V in com/oceanmooc/backend/common/ErrorCode
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/quiz/QuestionType
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/audit/AuditResult
+WARN:  Inconsistent generic signature in method <init> (Ljava/lang/String;I)V in com/oceanmooc/backend/audit/AuditAction

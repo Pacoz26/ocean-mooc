@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海大 MOOC · 在线课程平台</title><link rel="stylesheet" href="/style.css">
+<script src="/vue.global.js"></script><script type="module" src="/app.js"></script></head>
+<body><div id="app" v-cloak>
+<div v-if="msg" class="toast" :class="{bad}" role="status">{{msg}}</div>
+<div v-if="!user" class="welcome">
+  <section class="port">
+    <div class="brand"><ico name="book"></ico> 海大 MOOC</div>
+    <h1>从这一秒，<br>回到那个知识点。</h1>
+    <p>边看边记，点击笔记即可回到视频原处。</p>
+    <sea></sea>
+  </section>
+  <form class="signin" @submit.prevent="login">
+    <small>海大 MOOC　 /　 课程平台</small><h1>{{register?'创建学生账号':'欢迎回来'}}</h1>
+    <div v-if="!register&&!desktop" class="tabs"><button v-for="(n,r) in names" type="button" :class="{on:form.role===r}" @click="pick(r)">{{n}}</button></div>
+    <label>账号<input v-model.trim="form.account" required :placeholder="register?'3–32 位字母、数字或下划线':'账号或邮箱'" autocomplete="username"></label>
+    <template v-if="register"><label>姓名<input v-model="form.name" required maxlength="32"></label><label>邮箱<input type="email" required v-model="form.email"></label><label>班级（选填）<input v-model="form.className"></label></template>
+    <label>密码<input type="password" v-model="form.password" required placeholder="6–72 字节" :autocomplete="register?'new-password':'current-password'"></label>
+    <button class="primary wide" :disabled="busy">{{register?'注册':'登录'+names[form.role]+'端'}} <ico name="arrow"></ico></button>
+    <button class="link" type="button" @click="register=!register;form.account='';form.password='';form.role='student'">{{register?'返回登录':'注册学生账号'}}</button>
+    <p class="tip" v-if="!register">本地演示 · {{desktop?'学生独立窗口':'切换身份自动填入示例账号'}}<br>示例密码为 Haida123，请勿录入真实个人信息。</p>
+  </form>
+</div>
+<template v-else>
+<header><div class="brand"><ico name="book"></ico> 海大 MOOC</div><span>{{names[user.role]}}{{student?'学习端':'工作台'}}</span>
+  <div class="grow"></div><span class="badge">{{user.name[0]}}</span>{{user.name}}
+  <button class="exit" @click="act(logout)"><ico name="logout"></ico>退出</button>
+</header>
+<div class="shell">
+<aside>
+  <small>{{student?'学习空间':teacher?'教学空间':'平台管理'}}</small>
+  <button v-for="(icon,n) in menus[user.role]" @click="act(()=>go(n))" :class="{on:n===page||(page==='课程学习'&&n==='我的学习')||(page==='课程编辑'&&n==='课程管理')}"><ico :name="icon"></ico>{{n}}</button>
+  <div class="grow"></div>
+  <button v-if="student&&queueCount" @click="act(retry)">重试同步 ({{queueCount}})</button>
+  <small class="foot">●　本地演示版　V1.0</small>
+</aside>
+<main>
+<template v-if="page==='课程中心'">
+  <div class="heading"><h1>课程中心</h1><form class="search" @submit.prevent="act(()=>search())"><ico name="search"></ico><input v-model="term" placeholder="搜索课程或教师" type="search"><button class="primary">搜索</button></form></div>
+  <div class="row filters"><button :class="{on:!category}" @click="category=0;act(()=>search())">全部课程</button>
+    <button v-for="k in cats" :class="{on:category===k.id}" @click="category=k.id;act(()=>search())">{{k.name}}</button>
+    <span class="grow"></span><small>按选课人数排序 · 共 {{total}} 门</small></div>
+  <div class="cards">
+    <article v-for="c in items" :key="c.id" class="tile">
+      <button class="poster" @click="act(()=>detail(c.id))" :aria-label="c.title+'详情'"><cover :index="c.cover"></cover></button>
+      <section><div class="row"><span class="tag">{{c.categoryName}}</span><small>{{c.chaptersCount}} 章 · {{clock(c.duration)}}</small></div>
+      <h2>{{c.title}}</h2><p>{{c.intro}}</p>
+      <div class="row bottom"><ico name="user"></ico>{{c.teacherName}}<span class="grow"></span>
+        <button :class="c.joined?'primary':'soft'" @click="act(()=>c.joined?study(c.id):detail(c.id))">{{c.joined?'继续学习':'查看课程'}} <ico name="arrow"></ico></button>
+      </div></section>
+    </article>
+  </div>
+  <p class="empty" v-if="!items.length">没有符合条件的课程，请更换关键词或分类。</p>
+  <div class="row" v-if="total>9"><button :disabled="pg===1" @click="act(()=>search(pg-1))">上一页</button>{{pg}}<button :disabled="pg*9>=total" @click="act(()=>search(pg+1))">下一页</button></div>
+</template>
+<template v-if="page==='我的学习'||page==='学习记录'">
+  <h1>{{page}}</h1>
+  <div class="metrics"><article v-for="(n,k) in {'今日 (UTC)':mine.day,'近 7 天':mine.week,'近 30 天':mine.month}">{{k}}<b>{{clock(n)}}</b></article><article>已选课程<b>{{mine.courses.length}} 门</b></article></div>
+  <article v-for="c in mine.courses" class="panel">
+    <div class="row"><h2>{{c.title}}</h2><span class="tag">{{c.percent>=90?'已达标':'学习中'}}</span><span class="grow"></span>
+    <button class="primary" :disabled="c.state!=='已发布'" @click="act(()=>study(c.id))">{{c.state==='已发布'?'继续学习':'已下架'}}</button></div>
+    <progress max="100" :value="c.percent"></progress>
+    <p>完成度 {{c.percent}}%　·　已看 {{clock(c.watched)}} / {{clock(c.duration)}}　·　累计学习 {{clock(c.spent)}}　·　{{c.noteCount}} 条笔记　·　练习得分率 {{percent(c.rate)}}</p>
+    <template v-if="page==='学习记录'"><div class="line" v-for="t in c.tests">{{t.title}}　 {{t.score}} / {{t.total}} 分　 <small>{{stamp(t.created)}}</small></div>
+    <small v-if="!c.tests.length">本课程尚无作答记录</small></template>
+  </article>
+  <button class="soft" @click="act(()=>go('课程中心'))">前往课程中心</button>
+</template>
+<template v-if="page==='课程学习'&&clip">
+ <div class="heading"><div><button class="link" @click="act(()=>go('我的学习'))"><ico name="back"></ico>我的学习</button><h1>{{course.title}}</h1></div>
+ <button class="soft" :disabled="!chapter.questions.length" @click="act(quiz)">{{!chapter.available?'练习未开放':chapter.questions.length?'章节练习':'本章暂无练习'}} <ico name="arrow"></ico></button></div>
+ <div class="study">
+  <div>
+   <article class="player"><video controls ref="video" :src="src||null" @loadedmetadata="loaded" @play="resume" @playing="resume" @pause="pause" @timeupdate="sample" @seeking="seekStart" @seeked="seekEnd" @error="failed=!!src"></video>
+   <div class="alert" v-if="failed">视频无法播放或定位，原笔记仍保留。<a v-if="clip.url.startsWith('https:')" :href="clip.url" target="_blank" rel="noopener noreferrer">访问原资源</a></div>
+   <section><div class="row"><b>{{clip.title}}</b><span class="grow"></span><small>{{clock(position)}} / {{clock(clip.seconds)}}</small>
+    <select v-model="speed" @change="video.playbackRate=speed" aria-label="倍速"><option v-for="s in [0.5,1,1.25,1.5,2]" :value="s">{{s}} 倍速</option></select></div>
+    <progress max="100" :value="active?.percent||0"></progress><div class="row"><small>课程完成度 {{active?.percent}}%　·　{{sync}}</small><a v-if="clip.attachment" :href="clip.attachment" target="_blank" rel="noopener noreferrer">查看课件</a></div></section>
+   </article>
+   <article class="panel"><h2>章节目录</h2>
+   <div v-for="(ch,i) in course.chapters"><p>第 {{i+1}} 章　{{ch.title}}</p>
+   <button v-for="(v,j) in ch.videos" class="wide" :class="{on:v.id===clip.id}" @click="act(()=>play(v.id))"><ico name="play"></ico>{{i+1}}.{{j+1}}　{{v.title}}<span class="grow"></span>{{clock(v.seconds)}}</button></div>
+   </article>
+  </div>
+  <article class="panel notes">
+    <div class="row"><h2>时间戳笔记</h2><small>仅自己可见</small></div>
+    <div class="composer">
+    <button class="link" @click="lock"><ico name="clock"></ico>{{clock(pin??position)}} · {{pin==null?'记笔记 (N)':'重新定位时间'}}</button>
+    <textarea ref="editor" v-model="draft" maxlength="2000" rows="4" @focus="pin==null&&lock()" @keydown.ctrl.enter.prevent="act(saveNote)" placeholder="在这里记下你的问题或想法…"></textarea>
+    <div class="row"><button class="link" @click="draft='';pin=null">清空</button><button class="primary" :disabled="busy||!draft.trim()" @click="act(saveNote)">保存笔记</button></div></div>
+    <h3>本课笔记 · {{notes.length}}</h3>
+    <div v-for="n in notes" class="entry">
+     <button class="link" @click="act(()=>jump(n))"><ico name="play"></ico>{{clock(n.pos)}}　{{n.videoTitle}}</button>
+     <div class="body">{{n.body}}</div><div class="row"><small>{{stamp(n.created)}}</small><button class="link" @click="editNote(n)">编辑</button></div>
+    </div><p v-if="!notes.length">保存第一条笔记后，点击时间即可回看。</p>
+  </article>
+ </div>
+</template>
+<template v-if="page==='我的笔记'">
+ <div class="heading"><h1>我的笔记</h1><input class="short" placeholder="检索课程名、视频或笔记" v-model="noteSearch"></div>
+ <article class="panel" v-for="n in visibleNotes"><div class="row"><b>{{n.courseTitle}}　/　{{n.videoTitle}}</b><small>{{stamp(n.created)}}</small></div>
+ <p class="body">{{n.body}}</p><div class="row"><button class="soft" :disabled="n.state!=='已发布'" @click="act(()=>jump(n))"><ico name="play"></ico>{{clock(n.pos)}} · {{n.state==='已发布'?'回到视频':'课程下架'}}</button>
+ <button class="link" @click="editNote(n)">编辑笔记</button></div></article><p v-if="!visibleNotes.length" class="empty">暂无匹配的笔记</p>
+</template>
+<template v-if="page==='章节练习'">
+ <button class="link" @click="act(async()=>{page='课程学习';await play(clip.id)})"><ico name="back"></ico>返回视频</button><h1>章节练习</h1><p>{{course.title}}　/　{{chapter.title}}</p>
+ <article class="panel" v-for="(q,i) in chapter.questions"><h3>{{i+1}}. {{q.stem}}</h3><p>{{q.kind}}题 · {{q.points}} 分</p>
+ <label class="option" v-for="(o,j) in q.options" :class="{on:answers[i]===j}"><input type="radio" :disabled="!!result" :value="j" v-model="answers[i]">{{'ABCDEF'[j]}}. {{o}}</label>
+ <p v-if="result" class="tip">{{result.feedback[i].ok?'回答正确':'回答错误'}} · 正确答案 {{'ABCDEF'[result.feedback[i].correct]}}　{{result.feedback[i].explanation}}</p></article>
+ <div class="row"><h2 v-if="result">本次得分 {{result.score}} / {{result.total}}</h2><b v-else>已答 {{answers.filter(a=>a!=null).length}} / {{chapter.questions.length}}</b>
+ <button class="primary" :disabled="busy" @click="result?again():act(grade)">{{result?'再练一次':'提交答卷'}}</button></div>
+</template>
+<template v-if="page==='课程管理'">
+ <div class="heading"><h1>课程管理</h1><button v-if="teacher" class="primary" @click="act(()=>edit())"><ico name="plus"></ico>新建课程</button></div>
+ <article class="table"><table><thead><tr><th>课程名称</th><th>教师</th><th>章节</th><th>选课人数</th><th>状态</th><th>操作</th></tr></thead>
+ <tbody><tr v-for="c in office.items"><td>{{c.title}}</td><td>{{c.teacherName}}</td><td>{{c.chaptersCount}}</td><td>{{c.learners}}</td><td><span class="tag" :class="{warn:c.state!=='已发布'}">{{c.state}}</span></td>
+ <td><button class="link" @click="act(()=>edit(c.id))">{{teacher&&['已驳回','草稿'].includes(c.state)?'编辑':'查看'}}</button>
+ <button v-if="teacher&&c.state==='已发布'" class="link" @click="act(()=>stats(c.id))">学情</button>
+ <button v-if="admin&&['已发布','已下架'].includes(c.state)" class="link" @click="act(()=>show(c))">{{c.state==='已发布'?'下架':'恢复发布'}}</button></td></tr></tbody></table></article>
+</template>
+<template v-if="page==='课程编辑'&&model">
+ <button class="link" @click="act(()=>go('课程管理'))"><ico name="back"></ico>课程管理</button>
+ <div class="heading"><h1>{{editable?'课程编辑':'课程详情'}}　<span class="tag">{{model.state}}</span></h1>
+ <button v-if="teacher&&model.state==='已驳回'" class="primary" @click="act(revise)">开始修订</button></div>
+ <div class="tip" v-for="r in model.reviews">{{stamp(r.submitted)}} 提交　{{r.decision||'待审核'}}　{{r.comment}}</div>
+ <fieldset :disabled="!editable">
+ <article class="panel"><h2>基本信息</h2><div class="fields"><label>课程名称 *<input v-model="model.title" maxlength="128"></label>
+ <label>所属分类 *<select v-model="model.category"><option v-for="k in cats" :value="k.id">{{k.name}}</option></select></label>
+ <label>封面<select v-model="model.cover"><option v-for="(s,i) in ['分层','拓扑','函数','海洋','存储','地图']" :value="i">{{s}}</option></select></label></div>
+ <label>课程简介 *<textarea v-model="model.intro" maxlength="2000"></textarea></label>
+ <label>授权说明 *<input v-model="model.rights" placeholder="注明作者、来源和使用范围。使用内置视频可填“项目自制微课”"></label></article>
+ <article v-for="(ch,i) in model.chapters" class="panel">
+ <div class="row"><h2>第 {{i+1}} 章</h2><input class="grow" v-model="ch.title" placeholder="章节标题"><button @click="move(model.chapters,i,-1)">上移</button><button @click="move(model.chapters,i,1)">下移</button><button @click="remove(model.chapters,i)">删除章</button></div>
+ <div class="sub" v-for="(v,j) in ch.videos">
+ <div class="row"><b>第 {{j+1}} 节</b><span class="grow"></span><button @click="move(ch.videos,j,-1)">上移</button><button @click="move(ch.videos,j,1)">下移</button><button @click="remove(ch.videos,j)">移除</button></div>
+ <div class="fields"><label>资源<select :value="v.url.startsWith('local:')?v.url:''" @change="source(v,$event.target.value)"><option v-for="s in office.sources" :value="s.url">{{s.title}}</option><option value="">外部视频直链</option></select></label>
+ <label>视频标题<input v-model="v.title"></label><label>时长（秒）<input type="number" v-model.number="v.seconds" :disabled="v.url.startsWith('local:')"></label></div>
+ <label v-if="!v.url.startsWith('local:')">授权视频直链<input v-model="v.url" placeholder="https://… .mp4 或 .webm，需允许浏览器直接播放和定位"></label>
+ <label>课件链接（选填）<input v-model="v.attachment" placeholder="https://…"></label></div>
+ <button class="soft" @click="ch.videos.push(blankVideo())">＋ 添加视频小节</button>
+ <h3>章节练习</h3><div class="fields"><label>开放时间（本地，可空）<input type="datetime-local" v-model="ch.opens"></label><label>截止时间（本地，可空）<input type="datetime-local" v-model="ch.closes"></label></div>
+ <div class="sub" v-for="(q,k) in ch.questions">
+ <div class="row"><b>题目 {{k+1}}</b><select v-model="q.kind" @change="q.correct=0;q.options=q.kind==='判断'?['正确','错误']:['','']"><option>单选</option><option>判断</option></select>
+ 分值<input class="tiny" type="number" step="0.5" v-model.number="q.points"><button @click="remove(ch.questions,k)">移除题目</button></div>
+ <label>题干<input v-model="q.stem"></label><p>请选中标准答案</p>
+ <div class="row" v-for="(o,j) in q.options"><input type="radio" v-model="q.correct" :value="j">{{'ABCDEF'[j]}}<input class="grow" v-model="q.options[j]" :disabled="q.kind==='判断'"></div>
+ <button class="link" v-if="q.kind==='单选'&&q.options.length<6" @click="q.options.push('')">＋ 添加选项</button>
+ <button class="link" v-if="q.kind==='单选'&&q.options.length>2" @click="q.options.pop();q.correct=Math.min(q.correct,q.options.length-1)">移除末项</button>
+ <label>答案解析<input v-model="q.explanation"></label></div>
+ <button class="soft" @click="ch.questions.push(blankQuestion())">＋ 添加题目</button>
+ </article>
+ </fieldset>
+ <div class="row stick" v-if="editable"><button class="soft" @click="model.chapters.push(blankChapter())">＋ 新增章</button><span class="grow"></span>
+ <button @click="act(()=>save())">保存草稿</button><button class="primary" :disabled="busy" @click="act(()=>save(true))">提交审核</button></div>
+</template>
+<template v-if="page==='课程审核'">
+ <h1>课程审核</h1>
+ <div class="metrics"><article>待审核<b>{{pending.length}}</b></article><article>已发布<b>{{office.items.filter(c=>c.state==='已发布').length}}</b></article><article>平台账号<b>{{office.users.length}}</b></article><article>笔记总数<b>{{office.noteCount}}</b></article></div>
+ <div class="review" v-if="model"><article class="panel"><h2>待审队列</h2>
+ <button class="wide" v-for="c in pending" :class="{on:c.id===model.id}" @click="act(()=>review(c.id))">{{c.title}}<span class="grow"></span>{{c.teacherName}}</button></article>
+ <article class="panel"><h2>{{model.title}}</h2><p>{{model.teacherName}}　·　{{model.categoryName}}　·　{{stamp(model.reviews[0].submitted)}}</p>
+ <p>{{model.intro}}</p><div class="tip">资源授权　{{model.rights}}</div>
+ <div v-for="ch in model.chapters" class="line"><b>{{ch.title}}</b>
+ <p v-for="v in ch.videos">{{v.title}}　·　{{clock(v.seconds)}}　<a v-if="v.url.startsWith('https:')" :href="v.url" target="_blank" rel="noreferrer">核查外链</a><span v-else>内置微课 · {{v.url}}</span> <a v-if="v.attachment" :href="v.attachment" target="_blank" rel="noreferrer">课件</a></p>
+ <details v-if="ch.questions.length"><summary>检查 {{ch.questions.length}} 道练习</summary><p v-for="q in ch.questions">{{q.stem}}　答案 · {{q.options[q.correct]}}　{{q.explanation}}</p></details></div>
+ <label>审核意见（驳回必填）<textarea v-model="decision" rows="3" maxlength="500"></textarea></label>
+ <div class="row"><button class="primary" :disabled="busy" @click="act(()=>decide('通过'))">通过并发布</button>
+ <button class="danger" :disabled="busy||!decision.trim()" @click="act(()=>decide('驳回'))">驳回并通知</button></div></article></div>
+ <p class="empty" v-else>待审队列已清空</p>
+</template>
+<template v-if="page==='学情统计'">
+ <div class="heading"><h1>学情统计</h1><button v-if="report" class="primary" @click="act(()=>stats(target,true))"><ico name="down"></ico>导出 CSV</button></div>
+ <article class="panel"><div class="fields">
+ <label>已发布课程<select v-model="target" @change="act(()=>stats(target))"><option v-for="c in office.items.filter(c=>c.state==='已发布')" :value="c.id">{{c.title}}</option></select></label>
+ <label>班级<input placeholder="全部班级" v-model="filter.className"></label>
+ <label>起始日（含）<input type="date" v-model="filter.from"></label><label>结束日（不含）<input type="date" v-model="filter.to"></label>
+ <button class="soft" :disabled="!target" @click="act(()=>stats(target))">查询</button></div>
+ <small>按 UTC 日期筛选。选课人数包含未学习者，练习按已提交的各章最高分计算，未交者不计入平均得分率。</small></article>
+ <template v-if="report"><h2>{{report.title}}　·　{{report.count}} 人选课</h2>
+ <div class="metrics"><article>平均完成度<b>{{report.percent}}%</b></article><article>人均学习时长<b>{{clock(report.spent)}}</b></article><article>达标率（≥90%）<b>{{report.passed}}%</b></article><article>平均得分率<b>{{percent(report.rate)}}</b></article></div>
+ <article class="table"><table><thead><tr><th>学生</th><th>班级</th><th>完成度</th><th>时长</th><th>笔记数</th><th>作答次数</th><th>得分率</th></tr></thead>
+ <tbody><tr v-for="r in report.rows"><td>{{r.name}}<br><small>{{r.account}}</small></td><td>{{r.className||'—'}}</td><td>{{r.percent}}%<progress :value="r.percent" max="100"></progress></td><td>{{clock(r.spent)}}</td><td>{{r.noteCount}}</td><td>{{r.tests.length}}</td><td>{{percent(r.rate)}}</td></tr></tbody></table>
+ <p class="empty" v-if="!report.count">当前条件下暂无学生</p></article></template>
+</template>
+<template v-if="page==='账号权限'">
+ <h1>账号权限</h1><input v-model="term" class="short" placeholder="搜索姓名或账号"><article class="table"><table>
+ <thead><tr><th>姓名</th><th>账号</th><th>身份</th><th>状态</th><th>操作</th></tr></thead>
+ <tbody><tr v-for="a in office.users.filter(a=>(a.name+a.account).includes(term))"><td>{{a.name}}</td><td>{{a.account}}</td><td>{{a.roles.split(',').map(r=>names[r]).join(' / ')}}</td><td>{{a.frozen?'已冻结':'正常'}}</td>
+ <td><template v-if="!a.roles.includes('admin')"><button class="link" @click="act(()=>change(a,a.frozen?'解冻':'冻结'))">{{a.frozen?'解冻':'冻结'}}</button>
+ <button class="link" @click="act(()=>change(a,a.roles.includes('teacher')?'撤销教师':'授权教师'))">{{a.roles.includes('teacher')?'撤销教师':'授权教师'}}</button></template></td></tr></tbody></table></article>
+</template>
+<template v-if="page==='课程分类'">
+ <h1>课程分类</h1><article class="panel"><div class="row"><input class="grow" v-model="catName" placeholder="新分类名称"><select v-model="parent"><option :value="0">一级分类</option><option v-for="k in cats.filter(x=>!x.parent)" :value="k.id">归入 {{k.name}}</option></select><button class="primary" @click="act(addCat)">新增</button></div>
+ <div class="line row" v-for="k in cats"><span>{{k.parent?cats.find(x=>x.id===k.parent)?.name+' / ':''}}{{k.name}}</span><button class="link" @click="act(()=>delCat(k))">删除</button></div></article>
+</template>
+<template v-if="page==='操作日志'">
+ <h1>操作日志</h1><p>最近 300 条记录</p><article class="table"><table><thead><tr><th>本地时间</th><th>操作人</th><th>操作</th><th>对象编号</th><th>说明</th></tr></thead>
+ <tbody><tr v-for="l in office.logs"><td>{{stamp(l.created)}}</td><td>{{l.name}}</td><td>{{l.action}}</td><td>{{l.target}}</td><td>{{l.detail}}</td></tr></tbody></table></article>
+</template>
+</main></div>
+<dialog ref="detailBox"><template v-if="preview"><h2>{{preview.title}}</h2><p>{{preview.teacherName}}　·　{{preview.categoryName}}</p><p>{{preview.intro}}</p>
+<div v-for="(ch,i) in preview.chapters" class="line">第 {{i+1}} 章　{{ch.title}}<p v-for="v in ch.videos">{{v.title}}　{{clock(v.seconds)}}</p></div>
+<div class="row"><button @click="detailBox.close()">关闭</button><button class="primary" @click="act(enroll)">{{preview.joined?'继续学习':'加入学习'}}</button></div></template></dialog>
+<dialog ref="editBox"><h2>编辑笔记 · {{clock(saved?.pos)}}</h2><textarea v-model="editText" rows="6" maxlength="2000"></textarea><div class="row"><button class="danger" @click="act(()=>modify(saved,true))">删除</button><span class="grow"></span><button @click="editBox.close()">取消</button><button class="primary" :disabled="!editText.trim()" @click="act(()=>modify(saved))">保存修改</button></div></dialog>
+</template>
+</div></body></html>
